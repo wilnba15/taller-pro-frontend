@@ -16,10 +16,29 @@ type Client = {
   created_at?: string;
 };
 
+function normalizeSearch(value: string | null | undefined): string {
+  return (value ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
 export default function ClientsPage() {
   const [clients, setClients] = useState<Client[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
+
+  const terms = normalizeSearch(search).split(/\s+/).filter(Boolean);
+  const filteredClients = clients.filter((client) => {
+    const searchable = normalizeSearch(
+      [client.full_name, client.identification, client.phone, client.email]
+        .filter(Boolean)
+        .join(" ")
+    );
+    return terms.every((term) => searchable.includes(term));
+  });
 
   useEffect(() => {
     apiFetch<Client[]>("/clients/")
@@ -71,6 +90,34 @@ export default function ClientsPage() {
           </Link>
         </div>
 
+        <div className="mb-4 rounded-2xl border border-slate-800 bg-slate-900 p-4">
+          <label htmlFor="client-search" className="mb-2 block text-sm font-medium text-slate-200">
+            Buscar clientes
+          </label>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <input
+              id="client-search"
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Nombre, cédula, RUC, teléfono o correo..."
+              className="min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                className="rounded-xl border border-slate-700 px-4 py-2 text-sm text-slate-200 hover:bg-slate-800 transition"
+              >
+                Limpiar
+              </button>
+            )}
+          </div>
+          <p aria-live="polite" className="mt-3 text-sm text-slate-400">
+            Mostrando {filteredClients.length} de {clients.length} clientes registrados.
+          </p>
+        </div>
+
         <div className="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900">
           <table className="min-w-full text-sm">
             <thead className="bg-slate-800/70 text-slate-200">
@@ -85,14 +132,16 @@ export default function ClientsPage() {
             </thead>
 
             <tbody>
-              {clients.length === 0 ? (
+              {filteredClients.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-4 py-6 text-center text-slate-400">
-                    No hay clientes registrados.
+                    {clients.length === 0
+                      ? "No hay clientes registrados."
+                      : "No se encontraron clientes que coincidan con la búsqueda."}
                   </td>
                 </tr>
               ) : (
-                clients.map((client) => (
+                filteredClients.map((client) => (
                   <tr key={client.id} className="border-t border-slate-800">
                     <td className="px-4 py-3 font-medium text-white">
                       {client.full_name}
@@ -125,3 +174,4 @@ export default function ClientsPage() {
     </main>
   );
 }
+

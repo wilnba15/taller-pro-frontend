@@ -40,14 +40,14 @@ function buildStats(
       orderDate.getMonth() === now.getMonth() &&
       orderDate.getFullYear() === now.getFullYear();
 
-    if (!isCurrentMonth) return acc;
-
     if (item.status === "pendiente") acc.pendingCount += 1;
     if (item.status === "en_proceso") acc.activeCount += 1;
     if (item.status === "finalizado") acc.completedCount += 1;
     if (item.status === "entregado") acc.deliveredCount += 1;
 
-    acc.monthlyRevenue += orderTotals[item.id] ?? Number(item.total || 0);
+    if (isCurrentMonth) {
+      acc.monthlyRevenue += orderTotals[item.id] ?? Number(item.total || 0);
+    }
 
     return acc;
   }, {
@@ -142,7 +142,7 @@ export default function WorkOrdersPage() {
     <main className="min-h-screen bg-slate-950 text-white p-6">
       <div className="max-w-7xl mx-auto">
         <div className="mb-6 flex items-center justify-between gap-4">
-          <div><h1 className="text-3xl font-bold">Órdenes de trabajo</h1><p className="text-slate-400 mt-1">Control operativo del taller con resumen de estados e ingresos del mes.</p></div>
+          <div><h1 className="text-3xl font-bold">Órdenes de trabajo</h1><p className="text-slate-400 mt-1">Control operativo del taller con estados de todas las órdenes e ingresos del mes.</p></div>
           <Link href="/dashboard/work-orders/new" className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 transition">+ Nueva orden</Link>
         </div>
         <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-5 mb-6">
@@ -188,4 +188,5 @@ export default function WorkOrdersPage() {
     </main>
   );
 }
+
 
